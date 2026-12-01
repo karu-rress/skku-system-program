@@ -4,14 +4,15 @@
  *
  * SWE2001 System Program
  *
- * The second intermidiate version of the target program,
+ * The final version of the target program,
  * a bigram analyzer.
  *
  * Changes
  * - Guide for compiler to optimize better
- *   - [[unlikely]]
- *   - __builtin_assume()
+ *   - unlikely()
  *   - restrict pointers
+ *   - [[gnu::assume]] (formerly __builtin_assume())
+ *   - [[gnu::nonnull]] (formerly __attribute__((nonnull)))
  *
  */
 
@@ -44,13 +45,13 @@ typedef struct BigramNode {
 /// @param bigram A bigram to search
 /// @param hash_value The hash value of the bigram
 /// @return The found bigram node, or NULL if not found
-BigramNode *list_find(BigramNode *restrict head, const char *restrict bigram, uint64_t hash_value);
+[[gnu::nonnull]] BigramNode *list_find(BigramNode *restrict head, const char *restrict bigram, uint64_t hash_value);
 
 /// @brief Insert a new bigram node into the front of the list
 /// @param head Head from the hash table
 /// @param bigram A bigram to insert
 /// @return 1 if the bigram was inserted, 0 if it already existed
-int list_insert(BigramNode **restrict head, const char *restrict bigram);
+[[gnu::nonnull]] int list_insert(BigramNode **restrict head, const char *restrict bigram);
 
 /// @brief Destroy the linked list and free memory
 /// @param head Head from the hash table
@@ -78,13 +79,13 @@ HashTable *ht_create(size_t capacity);
 /// @param ht Pointer to the hash table
 /// @param bigram The bigram string to search for
 /// @return The found bigram node, or NULL if not found
-BigramNode *ht_find(HashTable *ht, const char *bigram);
+[[gnu::nonnull]] BigramNode *ht_find(HashTable *ht, const char *bigram);
 
 /// @brief Insert a bigram into the hash table
 /// @param ht Pointer to the hash table
 /// @param bigram The bigram string to insert
 /// @return 1 if the bigram was inserted, 0 if it already existed
-int ht_insert(HashTable *restrict ht, const char *restrict bigram);
+[[gnu::nonnull]] int ht_insert(HashTable *restrict ht, const char *restrict bigram);
 
 /// @brief Destroy the hash table and free memory
 /// @param ht Pointer to the hash table to destroy
@@ -94,7 +95,7 @@ void ht_destroy(HashTable *ht);
 /// @param ht Pointer to the hash table
 /// @param out_nodes Pointer to an array of BigramNode pointers to be filled
 /// @return The number of bigram nodes collected
-size_t ht_collect(HashTable *ht, BigramNode ***out_nodes);
+[[gnu::nonnull]] size_t ht_collect(HashTable *restrict ht, BigramNode ***restrict out_nodes);
 
 //////////////// Other functions /////////////////
 
@@ -102,7 +103,7 @@ size_t ht_collect(HashTable *ht, BigramNode ***out_nodes);
 /// @param fp Pointer to the file to read from
 /// @param out_size Pointer to a variable to store the size of the read content
 /// @return Pointer to the dynamically allocated buffer containing the file content
-char *read_all(FILE *fp, size_t *out_size);
+[[gnu::nonnull]] char *read_all(FILE *fp, size_t *out_size);
 
 /// @brief Preprocess the input text by removing invalid characters and normalizing whitespace
 /// @param text Pointer to the text to preprocess (in-place modification)
@@ -111,13 +112,13 @@ void preprocess_text(char *text);
 /// @brief Analyze the preprocessed text to extract bigrams and store them in the hash table
 /// @param ht Pointer to the hash table
 /// @param text Pointer to the preprocessed text
-void analyze_text(HashTable *ht, char *text);
+[[gnu::nonnull]] void analyze_text(HashTable *ht, char *text);
 
 /// @brief Compare two bigram nodes by frequency and alphabetical order
 /// @param a Pointer to the first bigram node
 /// @param b Pointer to the second bigram node
 /// @return -1 if a < b, 1 if a > b, 0 if a == b
-int compare_bigrams(const void *restrict a, const void *restrict b);
+[[gnu::nonnull]] int compare_bigrams(const void *restrict a, const void *restrict b);
 
 /// @brief Sort bigrams by frequency descending, alphabetical ascending
 /// @param nodes An array of pointers to BigramNode to be sorted
@@ -128,7 +129,7 @@ void sort_bigrams(BigramNode **nodes, size_t count);
 /// @param out Pointer to the output file stream
 /// @param nodes An array of bigrams to print
 /// @param count The number of bigram nodes in the array
-void print_bigrams(FILE *out, BigramNode **nodes, size_t count);
+[[gnu::nonnull]] void print_bigrams(FILE *out, BigramNode **nodes, size_t count);
 
 ////////////////// The main function //////////////////
 
@@ -140,6 +141,11 @@ int main(int argc, char *argv[]) {
 
     const char *input_file = (argc == 1) ? "input.txt" : argv[1];
     FILE *fp = fopen(input_file, "r");
+
+    if (unlikely(fp == NULL)) {
+        fprintf(stderr, "Failed to open file: %s\n", input_file);
+        return EXIT_FAILURE;
+    }
 
     size_t text_size = 0;
     char *text = read_all(fp, &text_size);
@@ -248,7 +254,7 @@ HashTable *ht_create(size_t capacity) {
     ht->capacity = capacity;
     ht->size = 0;
     ht->buckets = calloc(capacity, sizeof(*ht->buckets));
-    if (ht->buckets == NULL) {
+    if (unlikely(ht->buckets == NULL)) {
         fprintf(stderr, "calloc(): failed to allocate memory.\n");
         free(ht);
         exit(EXIT_FAILURE);
@@ -260,6 +266,8 @@ HashTable *ht_create(size_t capacity) {
 BigramNode *ht_find(HashTable *ht, const char *bigram) {
     assert(ht != NULL && bigram != NULL);
     assert(ht->buckets != NULL && ht->capacity > 0);
+    [[gnu::assume(ht->buckets != NULL)]];
+    [[gnu::assume(ht->capacity > 0)]];
 
     size_t hash_value = hash(bigram);
     size_t index = hash_value % ht->capacity;
@@ -269,6 +277,7 @@ BigramNode *ht_find(HashTable *ht, const char *bigram) {
 int ht_insert(HashTable *restrict ht, const char *restrict bigram) {
     assert(ht != NULL && bigram != NULL);
     assert(ht->buckets != NULL && ht->capacity > 0);
+    [[gnu::assume(ht->buckets != NULL)]];
     [[gnu::assume(ht->capacity > 0)]];
 
     size_t index = hash(bigram) % ht->capacity;
@@ -280,7 +289,7 @@ int ht_insert(HashTable *restrict ht, const char *restrict bigram) {
 }
 
 void ht_destroy(HashTable *ht) {
-    if (ht == NULL)
+    if (unlikely(ht == NULL)) // Unlikely in this assignment
         return;
 
     for (size_t i = 0; i < ht->capacity; i++)
@@ -290,9 +299,11 @@ void ht_destroy(HashTable *ht) {
     free(ht);
 }
 
-size_t ht_collect(HashTable *ht, BigramNode ***out_nodes) {
+size_t ht_collect(HashTable *restrict ht, BigramNode ***restrict out_nodes) {
     assert(ht != NULL && out_nodes != NULL);
     assert(ht->buckets != NULL);
+    [[gnu::assume(ht->buckets != NULL)]];
+    [[gnu::assume(ht->capacity > 0)]];
 
     *out_nodes = NULL;
     if (unlikely(ht->size == 0))
@@ -324,14 +335,14 @@ char *read_all(FILE *fp, size_t *out_size) {
 
     *out_size = 0;
 
-    if (fseek(fp, 0, SEEK_END) != 0)
+    if (unlikely(fseek(fp, 0, SEEK_END) != 0))
         goto error;
 
     long file_size = ftell(fp);
-    if (file_size < 0)
+    if (unlikely(file_size < 0))
         goto error;
 
-    if (fseek(fp, 0, SEEK_SET) != 0)
+    if (unlikely(fseek(fp, 0, SEEK_SET) != 0))
         goto error;
 
     size_t size = (size_t)file_size;
@@ -351,7 +362,7 @@ error:
 }
 
 void preprocess_text(char *text) {
-    if (text == NULL)
+    if (unlikely(text == NULL))
         return;
 
     size_t read_idx = 0;

@@ -4,12 +4,13 @@
  *
  * SWE2001 System Program
  *
- * The second intermidiate version of the target program,
+ * The second intermediate version of the target program,
  * a bigram analyzer.
  *
  * Changes
  * - Improved the hash function to reduce collisions
  * - Increased the number of buckets
+ * - Storing hash values in the bigram nodes, and using them to speed up the search
  *
  */
 
@@ -135,6 +136,11 @@ int main(int argc, char *argv[]) {
 
     const char *input_file = (argc == 1) ? "input.txt" : argv[1];
     FILE *fp = fopen(input_file, "r");
+
+    if (fp == NULL) {
+        fprintf(stderr, "Failed to open file: %s\n", input_file);
+        return EXIT_FAILURE;
+    }
 
     size_t text_size = 0;
     char *text = read_all(fp, &text_size);
