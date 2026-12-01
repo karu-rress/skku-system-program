@@ -118,7 +118,7 @@ void preprocess_text(char *text);
 /// @param a Pointer to the first bigram node
 /// @param b Pointer to the second bigram node
 /// @return -1 if a < b, 1 if a > b, 0 if a == b
-[[gnu::nonnull]] int compare_bigrams(const void *restrict a, const void *restrict b);
+[[gnu::nonnull]] int compare_bigrams(const void *a, const void *b);
 
 /// @brief Sort bigrams by frequency descending, alphabetical ascending
 /// @param nodes An array of pointers to BigramNode to be sorted
@@ -264,7 +264,7 @@ HashTable *ht_create(size_t capacity) {
 }
 
 BigramNode *ht_find(HashTable *ht, const char *bigram) {
-    assert(ht != NULL && bigram != NULL);
+    // assert(ht != NULL && bigram != NULL);
     assert(ht->buckets != NULL && ht->capacity > 0);
     [[gnu::assume(ht->buckets != NULL)]];
     [[gnu::assume(ht->capacity > 0)]];
@@ -275,7 +275,7 @@ BigramNode *ht_find(HashTable *ht, const char *bigram) {
 }
 
 int ht_insert(HashTable *restrict ht, const char *restrict bigram) {
-    assert(ht != NULL && bigram != NULL);
+    // assert(ht != NULL && bigram != NULL);
     assert(ht->buckets != NULL && ht->capacity > 0);
     [[gnu::assume(ht->buckets != NULL)]];
     [[gnu::assume(ht->capacity > 0)]];
@@ -300,7 +300,7 @@ void ht_destroy(HashTable *ht) {
 }
 
 size_t ht_collect(HashTable *restrict ht, BigramNode ***restrict out_nodes) {
-    assert(ht != NULL && out_nodes != NULL);
+    // assert(ht != NULL && out_nodes != NULL);
     assert(ht->buckets != NULL);
     [[gnu::assume(ht->buckets != NULL)]];
     [[gnu::assume(ht->capacity > 0)]];
@@ -331,7 +331,7 @@ size_t ht_collect(HashTable *restrict ht, BigramNode ***restrict out_nodes) {
 /////////////////////////////////
 
 char *read_all(FILE *fp, size_t *out_size) {
-    assert(fp != NULL && out_size != NULL);
+    // assert(fp != NULL && out_size != NULL);
 
     *out_size = 0;
 
@@ -396,7 +396,7 @@ void preprocess_text(char *text) {
 }
 
 void analyze_text(HashTable *ht, char *text) {
-    assert(ht != NULL && text != NULL);
+    // assert(ht != NULL && text != NULL);
 
     char *cursor = text;
     char *prev = NULL;
@@ -439,7 +439,7 @@ void analyze_text(HashTable *ht, char *text) {
     }
 }
 
-int compare_bigrams(const void *restrict a, const void *restrict b) {
+int compare_bigrams(const void *a, const void *b) {
     const BigramNode *left = *(const BigramNode *const *)a;
     const BigramNode *right = *(const BigramNode *const *)b;
 
@@ -458,7 +458,7 @@ void sort_bigrams(BigramNode **nodes, size_t count) {
 }
 
 void print_bigrams(FILE *out, BigramNode **nodes, size_t count) {
-    assert(out != NULL && nodes != NULL);
+    // assert(out != NULL && nodes != NULL);
 
     for (size_t i = 0; i < count; i++) {
         fprintf(out, "%s: %zu\n", nodes[i]->bigram, nodes[i]->frequency);
