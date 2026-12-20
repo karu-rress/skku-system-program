@@ -1,1 +1,0 @@
-gcc -std=c23 target1.c -o target1 -Wall -Wextra -Og -pg
