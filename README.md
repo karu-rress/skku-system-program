@@ -10,7 +10,7 @@ This repository contains the assignment for the **[SWE2001] System Program** cou
 | **Institution** | Sungkyunkwan University |
 | **Department** | Dept. of Computer Science and Engineering |
 | **Semester** | Fall 2026 |
-| **Grade** | - |
+| **Grade** | A+ |
 
 ## Assignment Overview
 
